@@ -50,7 +50,7 @@ def test_plot_time_is_an_iso_utc_string():
 
 
 def test_lat_lon_is_sign_aware():
-    assert _run("formatLatLon(38.9187, -92.1277)") == "38.92°N, 92.13°W"
+    assert _run("formatLatLon(38.9375, -92.125)") == "38.94°N, 92.13°W"
     assert _run("formatLatLon(-33.9, 151.2, 1)") == "33.9°S, 151.2°E"
 
 
