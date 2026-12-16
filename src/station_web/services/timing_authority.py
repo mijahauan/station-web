@@ -113,7 +113,7 @@ def _list(value) -> list:
 
 _PAIR = re.compile(r"^(T\d)<->(T\d):([\d.]+)ms>([\d.]+)ms$")
 _MAJORITY = re.compile(r"^majority-downgrade:(\w+)->(\w*)$")
-_DEMOTE = re.compile(r"^demote-t6-breach->t5:(\d+)cycles$")
+_DEMOTE = re.compile(r"^demote-t6-breach->(t[45]):(\d+)cycles$")
 _REJECTED = re.compile(r"^chrony-rejected-(.+):state=(.*)$")
 _MISSING = re.compile(r"^chrony-missing-(.+)$")
 
@@ -140,7 +140,7 @@ def explain_flag(flag: str) -> str:
         return f"T3 and T2 disagree asymmetrically: {core.split(':', 1)[1]}{tail}"
     m = _DEMOTE.match(core)
     if m:
-        return f"T6 breached its drift limit for {m.group(1)} cycles; demoted to T5{tail}"
+        return f"T6 breached its drift limit for {m.group(2)} cycles; demoted to {m.group(1).upper()}{tail}"
     m = _REJECTED.match(core)
     if m:
         return f"chrony rejects source {m.group(1)} (state {m.group(2)}){tail}"

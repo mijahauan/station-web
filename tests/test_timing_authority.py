@@ -99,6 +99,7 @@ def test_stale_snapshot_is_flagged(settings):
 
 @pytest.mark.parametrize("flag,text", [
     ("demote-t6-breach->t5:12cycles", "T6 breached its drift limit for 12 cycles; demoted to T5"),
+    ("demote-t6-breach->t4:12cycles", "T6 breached its drift limit for 12 cycles; demoted to T4"),
     ("chrony-rejected-HPPS:state=x", "chrony rejects source HPPS (state x)"),
     ("chrony-missing-FUSE", "chrony does not list source FUSE"),
     ("asymmetric-T3-T2:31ms>25ms", "T3 and T2 disagree asymmetrically: 31ms>25ms"),
