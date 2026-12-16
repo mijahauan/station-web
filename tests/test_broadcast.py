@@ -33,7 +33,7 @@ class TestGeometryFunctions:
         # WWV: Fort Collins, CO
         wwv_lat, wwv_lon = 40.67805, -105.04719
         # AC0G: Columbia, MO
-        rx_lat, rx_lon = 38.918461, -92.127974
+        rx_lat, rx_lon = 38.9375, -92.125
 
         distance = haversine_distance(rx_lat, rx_lon, wwv_lat, wwv_lon)
 
@@ -70,9 +70,9 @@ class TestBroadcastRegistry:
         """Create a test receiver location."""
         return ReceiverLocation(
             callsign='AC0G',
-            latitude=38.918461,
-            longitude=-92.127974,
-            grid_square='EM38ww40pk',
+            latitude=38.9375,
+            longitude=-92.125,
+            grid_square='EM38ww',
         )
 
     def test_registry_initialization(self, receiver):
