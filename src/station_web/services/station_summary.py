@@ -179,6 +179,7 @@ def station_summary(settings: Settings, now: Optional[float] = None) -> Dict[str
         "heartbeat": heartbeat,
         "storage": _storage(envs["storage"]),
         "snapshots": snapshots,
+        "refresh": {"requested": snap.request_refresh(settings, envs.values())},
     }
 
 
@@ -209,4 +210,5 @@ def check_view(settings: Settings, now: Optional[float] = None) -> Dict[str, Any
             "age_s": env["age_s"], "stages": stages, "validate": validate,
             "validate_snapshot": {k: venv[k] for k in
                                   ("available", "stale", "age_s", "error")},
-            "available": env["available"], "error": env["error"]}
+            "available": env["available"], "error": env["error"],
+            "refresh": {"requested": snap.request_refresh(settings, (env, venv))}}

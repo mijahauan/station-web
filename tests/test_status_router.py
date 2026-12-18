@@ -197,3 +197,75 @@ def test_check_now_unwritable_dir_is_503(client, snapdir, tmp_path):
         req.chmod(0o700)
     assert r.status_code == 503
     assert r.json()["detail"] == "check requests are not available on this station"
+
+
+# ── on demand: viewing a page asks sigmond for fresh snapshots ─────────────
+
+def _requests(tmp_path):
+    return sorted(p.name for p in (tmp_path / "req").iterdir())
+
+
+def _install_all(snapdir, age):
+    """The fixtures, plus a bare envelope for every snapshot they lack."""
+    _install(snapdir, age=age)
+    when = _stamp(datetime.now(timezone.utc) - age)
+    for name in snap.NAMES:
+        f = snapdir / f"{name}.json"
+        if not f.exists():
+            f.write_text(json.dumps({"name": name, "command": snap.COMMANDS[name],
+                                     "ran_at": when, "exit": 0, "data": {},
+                                     "error": None}))
+
+
+def test_viewing_the_station_page_asks_for_a_refresh_when_old(client, snapdir, tmp_path):
+    _install_all(snapdir, timedelta(seconds=snap.REFRESH_AFTER_S + 30))
+    body = client.get("/api/status/station").json()
+    assert _requests(tmp_path) == [snap.PAGE_REQUEST]
+    assert body["refresh"] == {"requested": True}
+
+
+def test_viewing_with_fresh_snapshots_asks_nothing(client, snapdir, tmp_path):
+    _install_all(snapdir, timedelta(seconds=10))
+    body = client.get("/api/status/station").json()
+    assert _requests(tmp_path) == []
+    assert body["refresh"] == {"requested": False}
+
+
+def test_a_missing_state_snapshot_asks_for_a_refresh(client, snapdir, tmp_path):
+    _install_all(snapdir, timedelta(seconds=10))
+    (snapdir / "validate.json").unlink()
+    client.get("/api/status/check")
+    assert _requests(tmp_path) == [snap.PAGE_REQUEST]
+
+
+def test_old_static_snapshots_ask_nothing(client, snapdir, tmp_path):
+    _install_all(snapdir, timedelta(seconds=10))
+    for name in snap.STATIC_NAMES:
+        env = json.loads((snapdir / f"{name}.json").read_text())
+        env["ran_at"] = _stamp(datetime.now(timezone.utc) - timedelta(hours=5))
+        (snapdir / f"{name}.json").write_text(json.dumps(env))
+    body = client.get("/api/status/station").json()
+    assert _requests(tmp_path) == []
+    for name in snap.STATIC_NAMES:
+        assert body["snapshots"][name]["stale"] is False, name
+
+
+def test_repeated_views_leave_one_request(client, snapdir, tmp_path):
+    _install_all(snapdir, timedelta(minutes=5))
+    for _ in range(3):
+        assert client.get("/api/status/station").json()["refresh"] == {"requested": True}
+    client.get("/api/status/check")
+    assert _requests(tmp_path) == [snap.PAGE_REQUEST]
+
+
+def test_check_view_says_whether_it_asked(client, snapdir, tmp_path):
+    _install_all(snapdir, timedelta(minutes=5))
+    assert client.get("/api/status/check").json()["refresh"] == {"requested": True}
+
+
+def test_no_request_dir_still_serves_the_page(client, settings, snapdir, tmp_path):
+    _install_all(snapdir, timedelta(minutes=5))
+    settings.raw["status"]["snapshot_request_dir"] = str(tmp_path / "missing")
+    r = client.get("/api/status/station")
+    assert r.status_code == 200
+    assert r.json()["refresh"] == {"requested": False}

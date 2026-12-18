@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from station_web.config import DEFAULT_DOCS_ALLOWED_BASE
-from station_web.services.snapshot import _parse_ts, read_snapshot, staleness
+from station_web.services.snapshot import _parse_ts, read_snapshot, stale_limit, staleness
 
 logger = logging.getLogger(__name__)
 
@@ -148,7 +148,7 @@ def docs_state(settings, now: Optional[float] = None) -> Dict[str, Any]:
     parsed = _load(settings)
     if parsed["reason"] is not None:
         return _fallback(settings, parsed["reason"])
-    if parsed["ran"] is None or staleness(parsed["ran"], now)[1]:
+    if parsed["ran"] is None or staleness(parsed["ran"], now, stale_limit("docs"))[1]:
         return _fallback(settings, "docs snapshot is stale")
     try:
         base = Path(settings.docs_allowed_base).resolve()

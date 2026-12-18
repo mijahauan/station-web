@@ -173,3 +173,19 @@ def test_storage_unavailable_says_why():
 
 def test_station_summary_includes_storage(settings):
     assert "storage" in ss.station_summary(settings)
+
+
+def test_static_snapshots_stay_fresh_for_a_day(settings, tmp_path):
+    d = tmp_path / "snap"
+    d.mkdir()
+    shutil.copy(FIX / "catalog.json", d / "catalog.json")
+    settings.raw["status"] = {"snapshot_dir": str(d)}
+    ran = snap._parse_ts(json.loads((d / "catalog.json").read_text())["ran_at"])
+    assert snap.read_snapshot("catalog", settings, now=ran + 7 * 3600)["stale"] is False
+    assert snap.read_snapshot("catalog", settings, now=ran + snap.STATIC_STALE_S + 1)["stale"] is True
+
+
+def test_static_and_state_names_cover_every_snapshot():
+    assert set(snap.STATIC_NAMES) == {"catalog", "docs", "cli-reference"}
+    assert set(snap.STATIC_NAMES) | set(snap.DEMAND_NAMES) == set(snap.NAMES)
+    assert not set(snap.STATIC_NAMES) & set(snap.DEMAND_NAMES)

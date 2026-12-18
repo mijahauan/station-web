@@ -192,3 +192,10 @@ def test_conflicted_or_stopped_viewer_has_no_front_door_link():
 def test_viewer_name_is_encoded_in_the_front_door_path():
     out = _links([_w("a/b?c", 8081)])
     assert out[0][0] == "/viewer/a%2Fb%3Fc/"
+
+
+def test_footer_says_when_the_page_asked_for_fresh_snapshots():
+    asked = _station(_body(refresh={"requested": True}), "text(ids['snapshot-footer'])")
+    assert "Asked sigmond for fresh snapshots" in asked
+    quiet = _station(_body(refresh={"requested": False}), "text(ids['snapshot-footer'])")
+    assert "Asked sigmond" not in quiet

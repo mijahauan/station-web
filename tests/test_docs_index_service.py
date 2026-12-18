@@ -156,7 +156,7 @@ def test_fallback_when_snapshot_missing_or_stale(settings, snapdir, tree, case):
     from station_web.config import DEFAULT_DOCS_ROOTS
     from station_web.services.docs_index import docs_roots, doc_meta
     if case == "stale":
-        _write_snapshot(snapdir, _roots_data(tree), age=timedelta(hours=2))
+        _write_snapshot(snapdir, _roots_data(tree), age=timedelta(hours=25))
     elif case == "failed":
         env = {"name": "docs", "ran_at": _stamp(datetime.now(timezone.utc)),
                "exit": 1, "data": None, "error": "boom"}
@@ -280,5 +280,9 @@ def test_cached_snapshot_still_goes_stale(settings, snapdir, tree):
     from station_web.services import docs_index
     _write_snapshot(snapdir, _roots_data(tree))
     assert docs_index.docs_roots(settings)[1]["source"] == "snapshot"
-    later = time.time() + 3600
+    # sigmond writes the docs snapshot at boot, after updates and every 6 h:
+    # hours old is still current, a day old is not.
+    hours = time.time() + 7 * 3600
+    assert docs_index.docs_roots(settings, now=hours)[1]["source"] == "snapshot"
+    later = time.time() + 25 * 3600
     assert docs_index.docs_roots(settings, now=later)[1]["source"] == "fallback"

@@ -282,13 +282,16 @@
         return sn.failed === undefined ? !!sn.error : !!sn.failed;
     }
 
-    function renderSnapshotFooter(snaps) {
+    function renderSnapshotFooter(snaps, refresh) {
         const names = Object.keys(snaps || {});
         const ages = names.filter(n => snaps[n].available).map(n =>
             `${n} ${ageText(snaps[n].age_s)}${snaps[n].stale ? ' (stale)' : ''}`
             + `${snapFailed(snaps[n]) ? ' (failed)' : ''}`);
         const lines = [];
         if (ages.length) lines.push(el('div', { text: `Snapshot ages: ${ages.join(' · ')}` }));
+        // sigmond refreshes these only while someone views a page.
+        if (refresh && refresh.requested)
+            lines.push(el('div', { text: 'Asked sigmond for fresh snapshots; this page updates within a minute or two.' }));
         names.filter(n => !snaps[n].available).forEach(n =>
             lines.push(el('div', { cls: 'sp-warn',
                                    text: `${n} snapshot unavailable; the command is ${snaps[n].command}` })));
@@ -353,7 +356,7 @@
             renderClients(d.rows || []);
             renderHeartbeat(d.heartbeat);
             renderStorage(d.storage);
-            renderSnapshotFooter(d.snapshots);
+            renderSnapshotFooter(d.snapshots, d.refresh);
         } catch (e) {
             fail(`Could not load the station summary: ${e.message}`);
         }
