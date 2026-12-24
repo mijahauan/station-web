@@ -542,6 +542,9 @@ const SCIENCE_NAV_ITEMS = [
  *  when this station serves them (Michael, 2026-10-29: Documentation and
  *  Commands belong in the bar, not as small links at the bottom). */
 const TRAILING_NAV_ITEMS = [
+    // The FRC contesting dashboard, which nginx serves at /frc/ beside
+    // station-web (Michael, 2026-12-24: "Always show the link").
+    { href: '/frc/', label: 'Contesting' },
     { href: '/static/docs.html', label: 'Documentation' },
     { href: '/commands', label: 'Commands', also: ['/static/commands.html'] },
 ];

@@ -49,7 +49,7 @@ def _run(expr_js: str, *extra: str):
 
 
 SIX = ["Station", "Check", "Status", "Timing", "Propagation", "Ionosphere", "Test signal", "GRAPE",
-       "Documentation", "Commands"]
+       "Contesting", "Documentation", "Commands"]
 
 # old URL -> (where it lands, the nav label it lights up)
 RETIRED = {
@@ -68,7 +68,7 @@ def test_nav_holds_the_core_and_science_pages():
     items = _run("NAV_ITEMS.concat(SCIENCE_NAV_ITEMS, TRAILING_NAV_ITEMS).map(i => [i.label, i.href])")
     assert [label for label, _ in items] == SIX
     for _, href in items:
-        assert href in ("/", "/check", "/commands") or (STATIC / href.removeprefix("/static/")).is_file(), href
+        assert href in ("/", "/check", "/commands", "/frc/") or (STATIC / href.removeprefix("/static/")).is_file(), href
 
 
 @needs_node
@@ -79,6 +79,16 @@ def test_documentation_and_commands_close_the_top_bar():
         assert 'href="/commands"' in nav
         assert nav.rstrip().endswith(">Commands</a>"), "Commands is the bar's last entry"
         assert nav.index(">Documentation<") < nav.index(">Commands<")
+
+
+@needs_node
+def test_contesting_links_to_the_frc_dashboard_on_every_station():
+    # Michael, 2026-12-24: "Always show the link".  nginx serves the FRC
+    # contesting dashboard at /frc/ beside station-web.
+    core, full = _run("[siteNavHTML('/', false), siteNavHTML('/')]")
+    for nav in (core, full):
+        assert 'href="/frc/"' in nav and ">Contesting<" in nav
+        assert nav.index(">Contesting<") < nav.index(">Documentation<")
 
 
 @needs_node
